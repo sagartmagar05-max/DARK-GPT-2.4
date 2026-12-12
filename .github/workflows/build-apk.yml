@@ -3,6 +3,8 @@ name: Build Dark GPT APK
 on:
   push:
     branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
   workflow_dispatch:
 
 permissions:
@@ -57,7 +59,6 @@ jobs:
           fi
 
           echo "Verified Android SDK at $ANDROID_SDK"
-          ls -la "$ANDROID_SDK/platforms" "$ANDROID_SDK/build-tools"
 
       - name: Setup Gradle 9.3.1
         uses: gradle/actions/setup-gradle@v4
@@ -65,6 +66,7 @@ jobs:
           gradle-version: '9.3.1'
 
       - name: Prepare CI Signing & Env Config
+        id: ci_config
         env:
           GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
         run: |
@@ -110,9 +112,12 @@ jobs:
           PY
           fi
 
-          if [ ! -f app/google-services.json ]; then
-            echo "::error::Missing app/google-services.json. Add the GOOGLE_SERVICES_JSON secret (raw JSON or base64 of app/google-services.json) under GitHub Repository -> Settings -> Secrets and variables -> Actions, then re-run this workflow."
-            exit 1
+          if [ -f app/google-services.json ]; then
+            echo "firebase_bundled=true" >> "$GITHUB_OUTPUT"
+            echo "Firebase config detected at app/google-services.json."
+          else
+            echo "firebase_bundled=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::GOOGLE_SERVICES_JSON secret is not configured yet. Building public CI APK without Firebase config. To enable Google Sign-In and AI in GitHub APKs, add GOOGLE_SERVICES_JSON under Settings -> Secrets and variables -> Actions and re-run."
           fi
 
           if [ ! -f debug.keystore ]; then
@@ -134,11 +139,14 @@ jobs:
             cp .env.example .env
           fi
 
-      - name: Build Dark GPT APK
+      - name: Build Dark GPT APK & Run Unit Tests
         run: |
           set -euo pipefail
           GRADLE_ARGS=(
             :app:assembleDebug
+            :app:testDebugUnitTest
+            --tests
+            com.example.ExampleUnitTest
             --no-daemon
             --no-configuration-cache
             --max-workers=2
@@ -152,10 +160,12 @@ jobs:
             gradle "${GRADLE_ARGS[@]}"
           fi
 
-          VALUES_XML="app/build/generated/res/processDebugGoogleServices/values/values.xml"
-          if [ ! -f "$VALUES_XML" ] || ! grep -q "default_web_client_id" "$VALUES_XML"; then
-            echo "::error::Firebase Google Services resources (default_web_client_id) were not compiled into the APK."
-            exit 1
+          if [ "${{ steps.ci_config.outputs.firebase_bundled }}" = "true" ]; then
+            VALUES_XML="app/build/generated/res/processDebugGoogleServices/values/values.xml"
+            if [ ! -f "$VALUES_XML" ] || ! grep -q "default_web_client_id" "$VALUES_XML"; then
+              echo "::error::Firebase Google Services resources (default_web_client_id) were not compiled into the APK."
+              exit 1
+            fi
           fi
 
       - name: Prepare APK package
@@ -171,13 +181,19 @@ jobs:
           path: Dark-GPT.apk
 
       - name: Publish GitHub Release APK
+        if: github.event_name != 'pull_request'
+        continue-on-error: true
         uses: softprops/action-gh-release@v2
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           tag_name: v1.0-latest
           name: Dark GPT APK
-          body: Download `Dark-GPT.apk` below to install on your Android device.
+          body: |
+            Download `Dark-GPT.apk` below to install on your Android device.
+
+            - Firebase bundled in this build: `${{ steps.ci_config.outputs.firebase_bundled }}`
+            - If `false`, add your `GOOGLE_SERVICES_JSON` repository secret in GitHub Actions settings and re-run the workflow, or export the APK directly from AI Studio.
           files: Dark-GPT.apk
           overwrite_files: true
           make_latest: true

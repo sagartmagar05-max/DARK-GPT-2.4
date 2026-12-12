@@ -1,15 +1,21 @@
-# Dark GPT — Android Voice Assistant
+# Dark GPT — AI Studio for Android
 
-A dark-mode, Siri-inspired Android voice assistant built with Jetpack Compose, offline device control, and Gemini AI via Firebase AI Logic.
-
-## Download APK
-
-- **From GitHub Releases**: Open the **Releases** section on the right side of this repository and download `Dark-GPT.apk`.
-- **From GitHub Actions**: Open the **Actions** tab, select the latest **Build Dark GPT APK** run, and download the `Dark-GPT-APK` artifact.
-- **From AI Studio**: Open the **Settings / Export** menu in AI Studio and choose **Generate APK** or **Export ZIP**.
+Dark GPT is a Kotlin & Jetpack Compose Android AI Studio powered by Firebase AI Logic, Google Sign-In, Cloud Firestore, and bundled LMC/GCam optical camera tuning XML profiles.
 
 ## Features
 
-- **Voice Assistant (English & Nepali)**: Animated Siri-style voice orb with live audio waveform and female voice TTS responses.
-- **Full Offline Device Control**: Make calls, read/reply to notifications and SMS, toggle flashlight, adjust volume/brightness/ringer mode, set alarms/timers, launch installed apps, and inspect full phone diagnostics (battery, RAM, storage, network).
-- **Online Gemini AI**: Streaming AI answers, smart message/comment drafting, and Google/YouTube voice search.
+- **AI Chat & Voice Studio (English & Nepali)**: Streaming Gemini responses, voice input/TTS, and conversation sync.
+- **AI Photo Studio + LMC/GCam XML Optics**: Generate, edit, remove backgrounds, and enhance photo quality using bundled XML tuning profiles (plus custom `.xml` import).
+- **AI Video Studio + Live VFX**: Multi-scene AI video reels, image-to-video, scripts, subtitles, and live optical/particle effects.
+- **AI Games & Code Helper**: Playable HTML5 game prototypes, game blueprints, and multi-language code assistance.
+
+## Building & Publishing on Public GitHub
+
+This repository is safe for **public GitHub** (`app/google-services.json`, `.env`, and release keystores are excluded via `.gitignore`).
+
+### Enable Google Sign-In & Firebase in GitHub Actions APKs
+
+1. In your GitHub repository, go to **Settings → Secrets and variables → Actions → New repository secret**.
+2. Create a secret named `GOOGLE_SERVICES_JSON` containing the contents of your `app/google-services.json` (raw JSON or base64-encoded).
+3. Run the **Build Dark GPT APK** workflow (or push to `main`).
+4. Download `Dark-GPT.apk` from **Actions → Dark-GPT-APK** artifact or **Releases**.
